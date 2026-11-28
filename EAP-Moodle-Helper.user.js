@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         EAP Moodle Helper
 // @namespace    eap-local-helper
-// @version      4.0.2
+// @version      4.0.3
 // @description  Χρονοδιάγραμμα μελέτης, ημερολόγιο και αναζήτηση δραστηριοτήτων ΕΑΠ
 // @match        https://courses.eap.gr/*
 // @grant        none
@@ -596,7 +596,7 @@
         if(match)return checkDate(Number(match[1]),Number(match[2]),Number(match[3]));
         match=value.match(/(?:^|\D)(\d{1,2})[/.\-](\d{1,2})[/.\-](20\d{2})(?=\D|$)/u);
         if(match)return checkDate(Number(match[3]),Number(match[2]),Number(match[1]));
-        const months={ιανουαριου:1,ιανουαριοσ:1,ιαν:1,φεβρουαριου:2,φεβρουαριοσ:2,φεβ:2,μαρτιου:3,μαρτιοσ:3,μαρ:3,απριλιου:4,απριλιοσ:4,απρ:4,μαιου:5,μαιοσ:5,μαι:5,ιουνιου:6,ιουνιοσ:6,ιουν:6,ιουλιου:7,ιουλιοσ:7,ιουλ:7,αυγουστου:8,αυγουστοσ:8,αυγ:8,σεπτεμβριου:9,σεπτεμβριοσ:9,σεπ:9,οκτωβριου:10,οκτωβριοσ:10,οκτ:10,νοεμβριου:11,νοεμβριοσ:11,νοε:11,δεκεμβριου:12,δεκεμβριοσ:12,δεκ:12};
+        const months={ιανουαριου:1,ιανουαριοσ:1,ιαν:1,φεβρουαριου:2,φεβρουαριοσ:2,φεβ:2,μαρτιου:3,μαρτιοσ:3,μαρ:3,απριλιου:4,απριλιοσ:4,απρ:4,μαιου:5,μαιοσ:5,μαι:5,ιουνιου:6,ιουνιοσ:6,ιουν:6,ιουλιου:7,ιουλιοσ:7,ιουλ:7,αυγουστου:8,αυγουστοσ:8,αυγ:8,σεπτεμβριου:9,σεπτεμβριοσ:9,σεπ:9,οκτωβριου:10,οκτωβριοσ:10,οκτ:10,νοεμβριου:11,νοεμβριοσ:11,νοε:11,δεκεμβριου:12,δεκεμβριοσ:12,δεκ:12,jan:1,january:1,feb:2,february:2,mar:3,march:3,apr:4,april:4,may:5,jun:6,june:6,jul:7,july:7,aug:8,august:8,sep:9,sept:9,september:9,oct:10,october:10,nov:11,november:11,dec:12,december:12};
         match=value.match(/(?:^|\D)(\d{1,2})\s+([\p{L}]+)\s+(20\d{2})(?=\D|$)/u);
         if(match&&months[match[2]])return checkDate(Number(match[3]),months[match[2]],Number(match[1]));
         return '';
@@ -632,6 +632,61 @@
         }
         return null;
     }
+    // Assignment pages can show a due date even when the course card does not.
+    // Fetch only matching assignments while search is expanded, with a small concurrency cap.
+    const assignmentDueCache = new Map();
+    const assignmentDueBusy = new Set();
+    let assignmentWanted = new Set(), assignmentDueTimer = null, assignmentDueRequests = 0;
+    const assignmentMaxRequests = 40, assignmentParallel = 2;
+    function assignmentTime(value){
+        const m=String(value).match(/(?:^|\D)(\d{1,2}):(\d{2})\s*(AM|PM)?(?=\W|$)/iu);
+        if(!m)return '';
+        let h=Number(m[1]),min=Number(m[2]);
+        if(min>59 || h>(m[3]?12:23) || (m[3] && h<1))return '';
+        if(m[3]){h=(h%12)+(m[3].toUpperCase()==='PM'?12:0);}
+        return `${String(h).padStart(2,'0')}:${m[2]}`;
+    }
+    function parseAssignmentDue(doc){
+        const main=doc.querySelector('#region-main') || doc.querySelector('#page-content') || doc.querySelector('main');
+        if(!main)return null;
+        // Standard Moodle submission status table: "Οφειλόμενη ημερομηνία" / "Due date".
+        const dueHeading=/^(?:οφειλομενη\s+ημερομηνια|οφειλομενη\s+ημερ|ημερομηνια\s+ληξησ|καταληκτικη\s+ημερομηνια|προθεσμια(?:\s+(?:παραδοσησ|υποβολησ))?|οφειλεται|due\s+date|deadline|due)\s*:?$/u;
+        const pairs=[];
+        for(const row of main.querySelectorAll('tr')){
+            const cells=[...row.children].filter(c=>c.matches('th,td'));
+            if(cells.length>=2)pairs.push([cells[0],cells[1]]);
+        }
+        for(const label of main.querySelectorAll('dt')){
+            const value=label.nextElementSibling;
+            if(value?.matches('dd'))pairs.push([label,value]);
+        }
+        for(const [label,value] of pairs){
+            if(!dueHeading.test(norm(label.textContent)))continue;
+            const raw=clean(value.textContent);
+            if(!raw || /^(?:-|–|—|δεν\s+εχει|δεν\s+οριστ|no\s+due\s+date|not\s+set|never)$/u.test(norm(raw)))return null;
+            const iso=value.querySelector('time[datetime]')?.getAttribute('datetime') || '';
+            const key=dateInText(raw) || dateInText(iso);
+            if(!key)return null;
+            return {dueKey:key,dateText:`${key.slice(8,10)}/${key.slice(5,7)}/${key.slice(0,4)}`,
+                hours:assignmentTime(raw) || assignmentTime(iso)};
+        }
+        return null;
+    }
+    async function readAssignmentDue(url){
+        const u=localURL(url);
+        if(!u || u.pathname!=='/mod/assign/view.php' || !/^\d+$/.test(u.searchParams.get('id')||''))return null;
+        const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),9000);
+        try{
+            const response=await fetch(u.href,{credentials:'same-origin',cache:'default',redirect:'follow',signal:ctrl.signal});
+            const final=localURL(response.url || '');
+            if(!response.ok || !final || final.pathname!=='/mod/assign/view.php')return null;
+            const length=Number(response.headers?.get('content-length')||0);
+            if(length>1600000)return null;
+            const html=await response.text();
+            if(html.length>1600000)return null;
+            return parseAssignmentDue(new DOMParser().parseFromString(html,'text/html'));
+        }finally{clearTimeout(timer);}
+    }
     function collect() {
         if (!coursePage) return {groups:new Map(),rows:[]};
         const sections = [...root.querySelectorAll('[id^="section-"]')].filter(s => /^section-\d+$/.test(s.id));
@@ -666,8 +721,16 @@
         return {groups, rows:[...rows.values()]};
     }
     const dateFmt = new Intl.DateTimeFormat('el-GR',{timeZone:'Europe/Athens', day:'2-digit', month:'2-digit', year:'numeric'});
+    const athensClock = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Athens',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
     const dateKey = d => Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Athens',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).map(x=>[x.type,x.value]));
     const day = d => {const p=dateKey(d);return `${p.year}-${p.month}-${p.day}`;};
+    function deadlineExpired(row) {
+        if(!row.dueKey)return false;
+        const today=day(new Date());
+        if(row.dueKey<today)return true;
+        if(row.dueKey>today || !/^\d{2}:\d{2}$/u.test(row.hours||''))return false;
+        return athensClock.format(new Date())>row.hours;
+    }
     const courseCode = name => norm(name).match(/^([\p{L}]{1,12})\s*[-–]?\s*(\d{1,5}[\p{L}]?)(?=\s|:|[-–—]|$)/u)?.slice(1).join('') || '';
     function localURL(raw, base=location.href) {
         try {const u=new URL(raw,base); return u.origin===location.origin && /^https?:$/.test(u.protocol) ? u : null;} catch {return null;}
@@ -804,7 +867,8 @@
             render();
         }
         function render(){
-            const query=norm(search.value), all=combined();
+            const query=norm(search.value), all=combined().map(r=>r.source==='course' && !r.dueKey && assignmentDueCache.get(r.url)
+                ? {...r,...assignmentDueCache.get(r.url)} : r);
             const found=all.filter(r=>{
                 if(category.value && r.type!==category.value)return false;
                 if(week.value) {
@@ -812,7 +876,7 @@
                     if(coursePage && (week.value==='activities' ? r.source!=='course' : week.value==='calendar' ? r.source!=='calendar' : !r.groups.has(week.value)))return false;
                 }
                 const labels=[...r.groups].map(k=>data.groups.get(k)?.label||'').join(' ');
-                return norm([r.title,categories.get(r.type)[0],labels,r.course,r.dateText,r.hours,r.source==='calendar'?'Ημερολόγιο':'',r.dueKey&&r.dueKey<day(new Date())?'Η προθεσμία έληξε':''].filter(Boolean).join(' ')).includes(query);
+                return norm([r.title,categories.get(r.type)[0],labels,r.course,r.dateText,r.hours,r.source==='calendar'?'Ημερολόγιο':'',deadlineExpired(r)?'Η προθεσμία έληξε':''].filter(Boolean).join(' ')).includes(query);
             });
             status.textContent=`${found.length} από ${all.length} αποτελέσματα`;
             const frag=document.createDocumentFragment();
@@ -825,7 +889,7 @@
                     ? [row.course,'Ημερολόγιο',row.dateText||'Ημερομηνία μη διαθέσιμη',row.hours,categories.get(row.type)[0]]
                     : [labels,courseDate,row.hours,categories.get(row.type)[0]];
                 const meta=el('div',metaParts.filter(Boolean).join(' · '),'eap-search-meta');
-                if(row.dueKey && row.dueKey<day(new Date()) && (row.source==='course' || row.isDueEvent)) {
+                if(deadlineExpired(row) && (row.source==='course' || row.isDueEvent)) {
                     const overdue=el('span','Η προθεσμία έληξε','eap-search-expired');
                     meta.append(document.createTextNode(' · '),overdue);
                 }
@@ -833,10 +897,37 @@
                 item.append(meta,link);frag.append(item);
             }
             if(!found.length)frag.append(el('div',loading?'Ανάγνωση ημερολογίου…':failed?'Δεν βρέθηκαν αποτελέσματα στα διαθέσιμα δεδομένα.':'Δεν βρέθηκαν αποτελέσματα.'));
-            list.replaceChildren(frag);list.scrollTop=0;
-            calendarStatus.textContent=loading?'Ανάγνωση προσεχών γεγονότων…':failed?(loaded?'Η ανανέωση απέτυχε. Διατηρούνται τα προηγούμενα γεγονότα.':'Δεν ήταν δυνατή η ανάγνωση του ημερολογίου.'):loaded?'Δραστηριότητες (με προθεσμίες όπου δίνονται) και προσεχή γεγονότα.':'Τίτλοι δραστηριοτήτων και διαθέσιμες ημερομηνίες.';
+            const scroll=list.scrollTop;
+            list.replaceChildren(frag);list.scrollTop=scroll;
+            scheduleAssignmentDetails(found);
+            calendarStatus.textContent=loading?'Ανάγνωση προσεχών γεγονότων…':failed?(loaded?'Η ανανέωση απέτυχε. Διατηρούνται τα προηγούμενα γεγονότα.':'Δεν ήταν δυνατή η ανάγνωση του ημερολογίου.'):loaded?'Δραστηριότητες, προθεσμίες όπου διατίθενται και προσεχή γεγονότα.':'Τίτλοι δραστηριοτήτων και διαθέσιμες ημερομηνίες.';
             if(loaded && !coursePage && !failed && !loading)calendarStatus.textContent='Αναζήτηση στα προσεχή γεγονότα των μαθημάτων.';
             refreshCalendar.disabled=loading;
+        }
+        function scheduleAssignmentDetails(rows){
+            if(!coursePage || !details.open)return;
+            assignmentWanted=new Set(rows.filter(r=>r.source==='course' && !r.dueKey &&
+                /^https:\/\/[^/]+\/mod\/assign\/view\.php\?id=\d+$/u.test(r.url) &&
+                !assignmentDueCache.has(r.url)).map(r=>r.url));
+            clearTimeout(assignmentDueTimer);
+            assignmentDueTimer=setTimeout(pumpAssignmentDetails,320);
+        }
+        function pumpAssignmentDetails(){
+            if(!details.open)return;
+            for(const url of assignmentWanted){
+                if(assignmentDueBusy.size>=assignmentParallel || assignmentDueRequests>=assignmentMaxRequests)break;
+                if(assignmentDueBusy.has(url) || assignmentDueCache.has(url))continue;
+                assignmentDueRequests++;
+                assignmentDueBusy.add(url);
+                readAssignmentDue(url).then(info=>{assignmentDueCache.set(url,info);},()=>{
+                    // A failed request should not be retried on every keystroke.
+                    assignmentDueCache.set(url,null);
+                }).finally(()=>{
+                    assignmentDueBusy.delete(url);
+                    if(details.open)render();
+                    pumpAssignmentDetails();
+                });
+            }
         }
         async function loadCalendar(force=false,reuse=false){
             if(loading || (loaded && !force && !reuse))return;
