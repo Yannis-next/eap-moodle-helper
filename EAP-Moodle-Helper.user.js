@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         EAP Moodle Helper
 // @namespace    eap-local-helper
-// @version      4.0.1
+// @version      4.0.2
 // @description  Χρονοδιάγραμμα μελέτης, ημερολόγιο και αναζήτηση δραστηριοτήτων ΕΑΠ
 // @match        https://courses.eap.gr/*
 // @grant        none
@@ -587,6 +587,51 @@
         ['event', ['Άλλα γεγονότα', '#777', '']],
         ['other', ['Άλλες δραστηριότητες', '#777', '']]
     ]);
+    // Moodle may expose deadlines directly in each course activity card.
+    // Never infer a due date from the week heading, and never scrape other activities.
+    const dueLabel = /(?:οφειλεται|προθεσμι|καταληκτικ|ληξη\s+υποβολ|\bdue\b|\bdeadline\b)/u;
+    function dateInText(text) {
+        const value=norm(text);
+        let match=value.match(/(20\d{2})[-/.](\d{1,2})[-/.](\d{1,2})/u);
+        if(match)return checkDate(Number(match[1]),Number(match[2]),Number(match[3]));
+        match=value.match(/(?:^|\D)(\d{1,2})[/.\-](\d{1,2})[/.\-](20\d{2})(?=\D|$)/u);
+        if(match)return checkDate(Number(match[3]),Number(match[2]),Number(match[1]));
+        const months={ιανουαριου:1,ιανουαριοσ:1,ιαν:1,φεβρουαριου:2,φεβρουαριοσ:2,φεβ:2,μαρτιου:3,μαρτιοσ:3,μαρ:3,απριλιου:4,απριλιοσ:4,απρ:4,μαιου:5,μαιοσ:5,μαι:5,ιουνιου:6,ιουνιοσ:6,ιουν:6,ιουλιου:7,ιουλιοσ:7,ιουλ:7,αυγουστου:8,αυγουστοσ:8,αυγ:8,σεπτεμβριου:9,σεπτεμβριοσ:9,σεπ:9,οκτωβριου:10,οκτωβριοσ:10,οκτ:10,νοεμβριου:11,νοεμβριοσ:11,νοε:11,δεκεμβριου:12,δεκεμβριοσ:12,δεκ:12};
+        match=value.match(/(?:^|\D)(\d{1,2})\s+([\p{L}]+)\s+(20\d{2})(?=\D|$)/u);
+        if(match&&months[match[2]])return checkDate(Number(match[3]),months[match[2]],Number(match[1]));
+        return '';
+    }
+    function checkDate(year,month,date){
+        if(month<1||month>12||date<1||date>31)return '';
+        const d=new Date(Date.UTC(year,month-1,date));
+        if(d.getUTCFullYear()!==year||d.getUTCMonth()!==month-1||d.getUTCDate()!==date)return '';
+        return `${year}-${String(month).padStart(2,'0')}-${String(date).padStart(2,'0')}`;
+    }
+    function visibleDeadline(anchor,type) {
+        const card=anchor.closest('li.activity')||anchor.closest('[data-for="cmitem"]')||anchor.closest('.activity-item');
+        if(!card)return null;
+        const dates=[...card.querySelectorAll('.activity-dates .activity-date, [data-region="activity-date"], .activity-dates [datetime], .activity-dates')];
+        const seen=new Set();
+        for(const node of dates){
+            // Prefer a labelled date line over a whole container with multiple dates.
+            if(node.classList.contains('activity-dates') && dates.some(e=>e!==node&&node.contains(e)))continue;
+            if(seen.has(node))continue;seen.add(node);
+            const label=norm(node.textContent||'');
+            const matched=label.match(dueLabel);
+            if(!matched)continue;
+            // In combined 'available from … due …' text, only the segment after the due label is a deadline.
+            const dueSegment=label.slice(matched.index);
+            const times=node.matches('[datetime]') ? [node] : [...node.querySelectorAll('[datetime]')];
+            const iso=times.length===1 ? times[0].getAttribute('datetime') : '';
+            const key=dateInText(dueSegment)||(iso?dateInText(iso):'');
+            if(!key)continue;
+            const fmt=`${key.slice(8,10)}/${key.slice(5,7)}/${key.slice(0,4)}`;
+            const clock=dueSegment.match(/(?:^|\D)(\d{1,2}):(\d{2})(?=\D|$)/u);
+            const time=clock ? `${clock[1].padStart(2,'0')}:${clock[2]}` : '';
+            return {dueKey:key,dateText:fmt,hours:time};
+        }
+        return null;
+    }
     function collect() {
         if (!coursePage) return {groups:new Map(),rows:[]};
         const sections = [...root.querySelectorAll('[id^="section-"]')].filter(s => /^section-\d+$/.test(s.id));
@@ -611,7 +656,10 @@
                 if (!title) continue;
                 const type = mod === 'assign' && /(?:^|\s)(?:τελικη\s+|επαναληπτικη\s+)?εξεταση(?:\s|$)/u.test(norm(title)) ? 'exam' : categories.has(mod) ? mod : 'other';
                 const rowKey = mod + ':' + id;
-                if (!rows.has(rowKey)) rows.set(rowKey, {title, type, source:'course', groups:new Set(), url:u.origin + u.pathname + '?id=' + id});
+                if (!rows.has(rowKey)) {
+                    const due=visibleDeadline(a,type);
+                    rows.set(rowKey, {title,type,source:'course',groups:new Set(),url:u.origin+u.pathname+'?id='+id,...due});
+                }
                 rows.get(rowKey).groups.add(key);
             }
         }
@@ -668,6 +716,8 @@
                 course:belongs && coursePage ? friendlyCourseLabel(courseId,courseName) : friendlyCourseLabel(cid,cname),
                 courseKey:cid ? 'course-'+cid : belongs && coursePage ? 'course-'+courseId : cname ? 'name-'+norm(cname) : 'unknown',
                 dateText,hours,stamp:valid?stamp:Infinity,
+                dueKey:valid ? day(new Date(stamp)) : '',
+                isDueEvent:/οφειλεται|προθεσμι|καταληκτικ|\bdue\b|\bdeadline\b/u.test(norm(title)),
                 url:dateURL?.pathname==='/calendar/view.php' ? dateURL.href : new URL(calendarPath,location.origin).href});
         }
         if(events.length && !rows.size && !coursePage && !events.some(e=>clean(e.dataset.eventTitle||e.querySelector('h3.name')?.textContent))) throw Error('Δεν αναγνωρίστηκαν τίτλοι γεγονότων');
@@ -713,6 +763,7 @@
 #eap-activity-search-beta .eap-search-results {max-height:420px;overflow-y:auto;overflow-wrap:anywhere;padding-right:6px}
 #eap-activity-search-beta .eap-search-result {padding:6px 12px;margin:6px 0;border-left:4px solid var(--eap-type-color,#777)}
 #eap-activity-search-beta .eap-search-meta {font-size:12px;opacity:.85}
+#eap-activity-search-beta .eap-search-expired {font-size:11px;color:#686b74;display:inline-block;border:1px solid #c5c7cd;border-radius:4px;padding:0 6px;line-height:1.55;white-space:nowrap;vertical-align:baseline}
 #eap-activity-search-beta a {color:#77136e!important;font-weight:500;overflow-wrap:anywhere}
 #eap-activity-search-beta a:hover,#eap-activity-search-beta a:focus-visible {text-decoration:underline!important}
 #eap-activity-search-beta .eap-search-note {font-size:12px;opacity:.85;margin-top:6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
@@ -761,7 +812,7 @@
                     if(coursePage && (week.value==='activities' ? r.source!=='course' : week.value==='calendar' ? r.source!=='calendar' : !r.groups.has(week.value)))return false;
                 }
                 const labels=[...r.groups].map(k=>data.groups.get(k)?.label||'').join(' ');
-                return norm([r.title,categories.get(r.type)[0],labels,r.course,r.dateText,r.hours,r.source==='calendar'?'Ημερολόγιο':''].filter(Boolean).join(' ')).includes(query);
+                return norm([r.title,categories.get(r.type)[0],labels,r.course,r.dateText,r.hours,r.source==='calendar'?'Ημερολόγιο':'',r.dueKey&&r.dueKey<day(new Date())?'Η προθεσμία έληξε':''].filter(Boolean).join(' ')).includes(query);
             });
             status.textContent=`${found.length} από ${all.length} αποτελέσματα`;
             const frag=document.createDocumentFragment();
@@ -769,13 +820,21 @@
                 const item=el('div','','eap-search-result');item.setAttribute('role','listitem');
                 item.style.setProperty('--eap-type-color',categories.get(row.type)[1]);
                 const labels=[...row.groups].map(k=>data.groups.get(k)?.label||'').join(', ');
-                const meta=el('div',row.source==='calendar' ? [row.course,'Ημερολόγιο',row.dateText||'Ημερομηνία μη διαθέσιμη',row.hours,categories.get(row.type)[0]].filter(Boolean).join(' · ') : labels+' · '+categories.get(row.type)[0],'eap-search-meta');
+                const courseDate=row.dueKey && row.source==='course' ? 'Προθεσμία: '+row.dateText : '';
+                const metaParts=row.source==='calendar'
+                    ? [row.course,'Ημερολόγιο',row.dateText||'Ημερομηνία μη διαθέσιμη',row.hours,categories.get(row.type)[0]]
+                    : [labels,courseDate,row.hours,categories.get(row.type)[0]];
+                const meta=el('div',metaParts.filter(Boolean).join(' · '),'eap-search-meta');
+                if(row.dueKey && row.dueKey<day(new Date()) && (row.source==='course' || row.isDueEvent)) {
+                    const overdue=el('span','Η προθεσμία έληξε','eap-search-expired');
+                    meta.append(document.createTextNode(' · '),overdue);
+                }
                 const link=el('a',row.title+' ↗');link.href=row.url;link.target='_blank';link.rel='noopener noreferrer';
                 item.append(meta,link);frag.append(item);
             }
             if(!found.length)frag.append(el('div',loading?'Ανάγνωση ημερολογίου…':failed?'Δεν βρέθηκαν αποτελέσματα στα διαθέσιμα δεδομένα.':'Δεν βρέθηκαν αποτελέσματα.'));
             list.replaceChildren(frag);list.scrollTop=0;
-            calendarStatus.textContent=loading?'Ανάγνωση προσεχών γεγονότων…':failed?(loaded?'Η ανανέωση απέτυχε. Διατηρούνται τα προηγούμενα γεγονότα.':'Δεν ήταν δυνατή η ανάγνωση του ημερολογίου.'):loaded?'Τίτλοι δραστηριοτήτων και προσεχή γεγονότα.':'Η αναζήτηση αφορά τους τίτλους και τα προσεχή γεγονότα.';
+            calendarStatus.textContent=loading?'Ανάγνωση προσεχών γεγονότων…':failed?(loaded?'Η ανανέωση απέτυχε. Διατηρούνται τα προηγούμενα γεγονότα.':'Δεν ήταν δυνατή η ανάγνωση του ημερολογίου.'):loaded?'Δραστηριότητες (με προθεσμίες όπου δίνονται) και προσεχή γεγονότα.':'Τίτλοι δραστηριοτήτων και διαθέσιμες ημερομηνίες.';
             if(loaded && !coursePage && !failed && !loading)calendarStatus.textContent='Αναζήτηση στα προσεχή γεγονότα των μαθημάτων.';
             refreshCalendar.disabled=loading;
         }
