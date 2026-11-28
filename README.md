@@ -27,7 +27,7 @@
 
 ## Συμβατότητα
 
-Σε υπολογιστές μπορείτε να χρησιμοποιήσετε Chrome, Firefox, Edge, Opera ή Brave με Tampermonkey. Σε Android, χρησιμοποιήστε Firefox με Tampermonkey.
+Το εργαλείο έχει δοκιμαστεί σε υπολογιστές με Chrome, Firefox, Edge, Opera και Brave, καθώς και σε Firefox για Android, με την επέκταση Tampermonkey.
 
 ## Εγκατάσταση
 
@@ -36,7 +36,7 @@
 3. Πατήστε [Εγκατάσταση EAP Moodle Helper](https://yannis-next.github.io/eap-moodle-helper/EAP-Moodle-Helper.user.js) και επιβεβαιώστε την εγκατάσταση στο Tampermonkey.
 4. Συνδεθείτε στο [Moodle του ΕΑΠ](https://courses.eap.gr/) και ανοίξτε μία Θεματική Ενότητα. Για την ένδειξη της εβδομάδας αρκεί να ανοίξετε μία Θ.Ε. με συμβατό χρονοδιάγραμμα Excel.
 
-**Android:** Χρησιμοποιήστε τον Firefox με την επέκταση [Tampermonkey](https://addons.mozilla.org/en-US/android/addon/tampermonkey/).
+**Android:** [Tampermonkey για Firefox](https://addons.mozilla.org/en-US/android/addon/tampermonkey/) (σύνδεσμος εγκατάστασης).
 
 Για περισσότερη βοήθεια, ακολουθήστε τις [αναλυτικές οδηγίες εγκατάστασης και χρήσης με εικόνες](https://yannis-next.github.io/eap-moodle-helper/#installation).
 
