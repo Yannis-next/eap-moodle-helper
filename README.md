@@ -25,20 +25,36 @@
 - Προσαρμογή σε οθόνες υπολογιστών και κινητών.
 - Αυτόματες αναβαθμίσεις μέσω Tampermonkey, εφόσον είναι ενεργοποιημένες στις ρυθμίσεις της επέκτασης.
 
-## Συμβατότητα
-
-Το εργαλείο έχει δοκιμαστεί σε υπολογιστές με Chrome, Firefox, Edge, Opera και Brave, καθώς και σε Firefox για Android, με την επέκταση Tampermonkey.
-
 ## Εγκατάσταση
 
-1. Εγκαταστήστε την επέκταση [Tampermonkey](https://www.tampermonkey.net/).
+Το εργαλείο έχει δοκιμαστεί σε υπολογιστές με Chrome, Firefox, Edge, Opera και Brave, καθώς και σε Firefox για Android.
+
+1. Εγκαταστήστε την επέκταση [Tampermonkey](https://www.tampermonkey.net/) ([Firefox για Android](https://addons.mozilla.org/en-US/android/addon/tampermonkey/)).
 2. Στις λεπτομέρειες της επέκτασης ενεργοποιήστε «Να επιτρέπονται τα σενάρια χρήστη», εφόσον εμφανίζεται η επιλογή.
 3. Πατήστε [Εγκατάσταση EAP Moodle Helper](https://yannis-next.github.io/eap-moodle-helper/EAP-Moodle-Helper.user.js) και επιβεβαιώστε την εγκατάσταση στο Tampermonkey.
 4. Συνδεθείτε στο [Moodle του ΕΑΠ](https://courses.eap.gr/) και ανοίξτε μία Θεματική Ενότητα. Για την ένδειξη της εβδομάδας αρκεί να ανοίξετε μία Θ.Ε. με συμβατό χρονοδιάγραμμα Excel.
 
-**Android:** [Tampermonkey για Firefox](https://addons.mozilla.org/en-US/android/addon/tampermonkey/) (σύνδεσμος εγκατάστασης).
+### Χρήσιμες πληροφορίες
 
-Για περισσότερη βοήθεια, ακολουθήστε τις [αναλυτικές οδηγίες εγκατάστασης και χρήσης με εικόνες](https://yannis-next.github.io/eap-moodle-helper/#installation).
+**Πεδίο εφαρμογής:** Το [courses.eap.gr](https://courses.eap.gr/), με εξαμηνιαίες Θεματικές Ενότητες. Για την ένδειξη της εβδομάδας απαιτείται συμβατό χρονοδιάγραμμα μελέτης σε τουλάχιστον μία από αυτές.
+
+**iPad (Safari):** Το εργαλείο έχει δοκιμαστεί επιτυχώς με τη δωρεάν επέκταση [Userscripts](https://apps.apple.com/gr/app/userscripts/id1463298887). [Δείτε τις οδηγίες εγκατάστασης](https://yannis-next.github.io/eap-moodle-helper/#ipad-installation-guide).
+
+Το EAP Moodle Helper είναι δωρεάν, αλλά το Tampermonkey για iPad και iPhone είναι επί πληρωμή.
+
+**Δυσκολεύεστε στην εγκατάσταση με Tampermonkey;** Ακολουθήστε τις [αναλυτικές οδηγίες με εικόνες](https://yannis-next.github.io/eap-moodle-helper/#installation-guide) που βρίσκονται παρακάτω.
+
+## Οδηγίες εγκατάστασης με Userscripts (Safari)
+
+Για εγκατάσταση του EAP Moodle Helper σε iPad με Safari:
+
+1. Εγκαταστήστε από το App Store τη δωρεάν εφαρμογή [Userscripts](https://apps.apple.com/gr/app/userscripts/id1463298887) και ανοίξτε την.
+2. Αν εμφανιστεί **Change Userscripts Directory**, ορίστε έναν φάκελο στην εφαρμογή «Αρχεία», π.χ. **Στο iPad μου → Userscripts**. Αν έχει ήδη οριστεί φάκελος, συνεχίστε.
+3. Στο iPad μεταβείτε στις **Ρυθμίσεις → Εφαρμογές → Safari → Επεκτάσεις → Userscripts** και ενεργοποιήστε την επέκταση.
+4. Στο **Safari** ανοίξτε το [EAP Moodle Helper (.user.js)](https://yannis-next.github.io/eap-moodle-helper/EAP-Moodle-Helper.user.js).
+5. Πατήστε το εικονίδιο **`</>`** του Userscripts δίπλα στο εικονίδιο επεκτάσεων (παζλ) στο Safari και ακολουθήστε την επιλογή **Install**.
+6. Ανοίξτε το [courses.eap.gr](https://courses.eap.gr/). Αν ζητηθεί άδεια πρόσβασης, επιτρέψτε τη για τον συγκεκριμένο ιστότοπο και ανανεώστε τη σελίδα.
+7. Συνδεθείτε στο Moodle και ανοίξτε μία Θεματική Ενότητα. Για την ένδειξη της εβδομάδας απαιτείται συμβατό χρονοδιάγραμμα Excel σε τουλάχιστον μία Θ.Ε.
 
 ## Αναζήτηση εργασιών, δραστηριοτήτων και γεγονότων
 
