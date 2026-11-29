@@ -27,7 +27,7 @@
 
 ## Εγκατάσταση
 
-Το εργαλείο έχει δοκιμαστεί σε υπολογιστές με Chrome, Firefox, Edge, Opera και Brave, καθώς και σε Firefox για Android.
+Το εργαλείο έχει δοκιμαστεί σε υπολογιστές με Chrome, Firefox, Edge, Opera και Brave, καθώς και σε Firefox για Android. Για iPad (Safari) δοκιμάστε με τη δωρεάν επέκταση [Userscripts](https://apps.apple.com/gr/app/userscripts/id1463298887). [Δείτε οδηγίες εγκατάστασης](https://yannis-next.github.io/eap-moodle-helper/#ipad-installation-guide).
 
 1. Εγκαταστήστε την επέκταση [Tampermonkey](https://www.tampermonkey.net/) ([Firefox για Android](https://addons.mozilla.org/en-US/android/addon/tampermonkey/)).
 2. Στις λεπτομέρειες της επέκτασης ενεργοποιήστε «Να επιτρέπονται τα σενάρια χρήστη», εφόσον εμφανίζεται η επιλογή.
@@ -37,8 +37,6 @@
 ### Χρήσιμες πληροφορίες
 
 **Πεδίο εφαρμογής:** Το [courses.eap.gr](https://courses.eap.gr/), με εξαμηνιαίες Θεματικές Ενότητες. Για την ένδειξη της εβδομάδας απαιτείται συμβατό χρονοδιάγραμμα μελέτης σε τουλάχιστον μία από αυτές.
-
-**iPad (Safari):** Το εργαλείο έχει δοκιμαστεί επιτυχώς με τη δωρεάν επέκταση [Userscripts](https://apps.apple.com/gr/app/userscripts/id1463298887). [Δείτε τις οδηγίες εγκατάστασης](https://yannis-next.github.io/eap-moodle-helper/#ipad-installation-guide).
 
 Το EAP Moodle Helper είναι δωρεάν, αλλά το Tampermonkey για iPad και iPhone είναι επί πληρωμή.
 
