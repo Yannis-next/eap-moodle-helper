@@ -27,12 +27,14 @@
 
 ## Εγκατάσταση
 
-Το εργαλείο έχει δοκιμαστεί σε υπολογιστές με Chrome, Firefox, Edge, Opera και Brave, καθώς και σε Firefox για Android. Για iPad (Safari) δοκιμάστε με τη δωρεάν επέκταση [Userscripts](https://apps.apple.com/gr/app/userscripts/id1463298887). [Δείτε οδηγίες εγκατάστασης](https://yannis-next.github.io/eap-moodle-helper/#ipad-installation-guide).
+Το εργαλείο έχει δοκιμαστεί σε υπολογιστές με Windows και Linux, στους φυλλομετρητές Chrome, Firefox, Edge, Opera και Brave, καθώς και σε Firefox για Android.
 
 1. Εγκαταστήστε την επέκταση [Tampermonkey](https://www.tampermonkey.net/) ([Firefox για Android](https://addons.mozilla.org/en-US/android/addon/tampermonkey/)).
 2. Στις λεπτομέρειες της επέκτασης ενεργοποιήστε «Να επιτρέπονται τα σενάρια χρήστη», εφόσον εμφανίζεται η επιλογή.
 3. Πατήστε [Εγκατάσταση EAP Moodle Helper](https://yannis-next.github.io/eap-moodle-helper/EAP-Moodle-Helper.user.js) και επιβεβαιώστε την εγκατάσταση στο Tampermonkey.
 4. Συνδεθείτε στο [Moodle του ΕΑΠ](https://courses.eap.gr/) και ανοίξτε μία Θεματική Ενότητα. Για την ένδειξη της εβδομάδας αρκεί να ανοίξετε μία Θ.Ε. με συμβατό χρονοδιάγραμμα Excel.
+
+**iPad (Safari):** Το εργαλείο έχει επίσης δοκιμαστεί με τη δωρεάν επέκταση [Userscripts](https://apps.apple.com/gr/app/userscripts/id1463298887). [Δείτε οδηγίες εγκατάστασης](https://yannis-next.github.io/eap-moodle-helper/#ipad-installation-guide).
 
 ### Χρήσιμες πληροφορίες
 
