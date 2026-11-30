@@ -40,7 +40,7 @@
 
 **Πεδίο εφαρμογής:** Το [courses.eap.gr](https://courses.eap.gr/), με εξαμηνιαίες Θεματικές Ενότητες. Για την ένδειξη της εβδομάδας απαιτείται συμβατό χρονοδιάγραμμα μελέτης σε τουλάχιστον μία από αυτές.
 
-Το EAP Moodle Helper είναι δωρεάν, αλλά το Tampermonkey για iPad και iPhone είναι επί πληρωμή.
+Το EAP Moodle Helper είναι δωρεάν, αλλά το Tampermonkey στο [App Store](https://apps.apple.com/gr/app/tampermonkey/id6738342400) είναι επί πληρωμή.
 
 **Δυσκολεύεστε στην εγκατάσταση με Tampermonkey;** Ακολουθήστε τις [αναλυτικές οδηγίες με εικόνες](https://yannis-next.github.io/eap-moodle-helper/#installation-guide) που βρίσκονται παρακάτω.
 
