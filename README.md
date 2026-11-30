@@ -42,7 +42,7 @@
 
 Το EAP Moodle Helper είναι δωρεάν, αλλά το Tampermonkey στο [App Store](https://apps.apple.com/gr/app/tampermonkey/id6738342400) είναι επί πληρωμή.
 
-**Δυσκολεύεστε στην εγκατάσταση με Tampermonkey;** Ακολουθήστε τις [αναλυτικές οδηγίες με εικόνες](https://yannis-next.github.io/eap-moodle-helper/#installation-guide) που βρίσκονται παρακάτω.
+**Δυσκολεύεστε στην εγκατάσταση με Tampermonkey;** Δείτε τις [αναλυτικές οδηγίες με εικόνες](https://yannis-next.github.io/eap-moodle-helper/#installation-guide).
 
 ## Αναζήτηση εργασιών, δραστηριοτήτων και γεγονότων
 
